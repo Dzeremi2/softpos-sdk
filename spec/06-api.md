@@ -101,6 +101,13 @@ core.submitPin("1234")                        // only when AwaitingPin arrives
 
 ## Mocks
 
-- `MockNfcAdapter` — simulates card reading (FR5); the scenario (card
-  accepted / declined) is a matter of mock configuration (`TODO` — see 09).
-- `MockAuthorizationAdapter` — simulates the decision and its reason (FR10).
+- `MockNfcAdapter(result: Outcome<CardData>)` — simulates card reading
+  (FR5). Its default result is a successful read of a card with
+  `pinRequired = false`; scenarios are configured through the result
+  (`CardData` with `pinRequired = true`, or a `Timeout` /
+  `CommunicationError` failure).
+- `MockAuthorizationAdapter(result: Outcome<AuthorizationDecision>)` —
+  simulates the decision and its reason (FR10). Its default result is
+  `Outcome.Success(AuthorizationDecision.Approved)`; a declined decision
+  carries an error from the model (e.g. `CardRejected`, or `PinFailed`
+  for a wrong PIN).

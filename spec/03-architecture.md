@@ -96,9 +96,12 @@ val core = SoftPosCore(nfc = MockNfcAdapter(), authorization = MockAuthorization
 
 ## Packages
 
-`TODO` — proposal: `io.softpos.sdk.core`, `.core.state`, `.core.error`,
-`.core.port`, `io.softpos.sdk.nfc.mock`, `.sample`. Depends on the
-chosen groupId (see `09-open-questions.md`).
+Group and package prefix: `io.softpos.sdk`.
+
+- `core` — `io.softpos.sdk.core`, `.core.state`, `.core.error`, `.core.port`
+- `nfc-mock` — `io.softpos.sdk.nfc.mock`
+- `auth-mock` — `io.softpos.sdk.auth.mock`
+- `sample` — `io.softpos.sdk.sample`
 
 ## What the core does not solve
 

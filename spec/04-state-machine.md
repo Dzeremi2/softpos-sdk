@@ -55,7 +55,7 @@ directly in `OnlineAuth` — see `07-transaction-types.md`.
 | `cardRead` | `AwaitingCard` → `CardDetected` | result of `NfcPort.readCard()` |
 | `[pinRequired]` | `PinDecision` → `AwaitingPin` | guard after card read |
 | `[else]` | `PinDecision` → `OnlineAuth` | guard, PIN not required |
-| `pinFailed` | `AwaitingPin` → `AwaitingPin` | the application (`submitPin` with a wrong PIN) |
+| `pinFailed` | `AwaitingPin` → `AwaitingPin` | `submitPin`; the authorization result is `PinFailed` |
 | `pinSubmitted` | `AwaitingPin` → `OnlineAuth` | the application (`submitPin`) |
 | `approved` | `OnlineAuth` → `Approved` | `AuthorizationPort.authorize()` |
 | `declined` | `OnlineAuth` → `Declined` | `AuthorizationPort.authorize()` |

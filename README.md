@@ -5,8 +5,8 @@ Open-source core for handling payment transactions on SoftPOS devices
 a library the application calls and which decides the transaction flow
 itself.
 
-Status: **project skeleton** — modules, build and CI exist, domain code
-does not yet. Decisions still to be made are listed in
+Status: **reference implementation** — core, mock adapters, sample
+application and tests are implemented. Design decisions are recorded in
 [`spec/09-open-questions.md`](spec/09-open-questions.md).
 
 ## What the library is
@@ -36,6 +36,25 @@ The full list of limits is in [`spec/01-scope.md`](spec/01-scope.md).
 | `nfc-mock` | `MockNfcAdapter` — simulated card reading |
 | `auth-mock` | `MockAuthorizationAdapter` — simulated payment decision |
 | `sample` | sample application that uses the core |
+
+## Usage
+
+```kotlin
+val core = SoftPosCore(
+    nfc = MockNfcAdapter(),
+    authorization = MockAuthorizationAdapter(),
+)
+core.listener = StateListener { state -> println(state) }
+
+when (val result = core.startSale(Amount(25_000))) {
+    is Outcome.Success -> println("Transaction ${result.value.value}")
+    is Outcome.Failure -> println("Error ${result.error.code}")
+}
+```
+
+Replace the mocks with application-supplied implementations of `NfcPort`
+and `AuthorizationPort` for a real integration. The sample application in
+`sample` shows the full flow, including the PIN branch.
 
 ## Build
 

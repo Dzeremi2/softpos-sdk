@@ -33,9 +33,9 @@ details live in the referenced spec files.
    as `reference`. The core is stateless between transactions — it does
    not keep a registry of finished transactions or retained card data.
 
-4. **groupId and package names** — still open; avoid the
-   personal nickname `cz.dzeremi`. Proposal: `io.softpos.sdk.*` (or a
-   school/organisation domain).
+4. **groupId and package names** — `io.softpos.sdk.*` (see
+   `03-architecture.md`); the personal nickname `cz.dzeremi` is no longer
+   used.
 
 5. **JDK and Kotlin versions** — Kotlin 2.1.20; modules use
    `jvmToolchain(17)` so the bytecode target is 17. CI runs Gradle on
@@ -82,6 +82,16 @@ details live in the referenced spec files.
     unknown reference is declined by the acquirer/issuer through the
     normal decision path (`Declined`, `CardRejected`), not by the core.
 
+12. **PIN failure detection** — the authorization adapter decides whether a
+    PIN is correct by returning `AuthorizationDecision.Declined(PinFailed)`.
+    The core maps that result in `submitPin` to the `pinFailed`
+    self-transition: `AwaitingPin` stays unchanged, no notification is
+    emitted and `submitPin` returns `Outcome.Failure(PinFailed)`.
+
+13. **Mock configuration** — both mocks take an `Outcome` result with a
+    default that allows an ordinary approved sale without parameters
+    (NFR10); see `06-api.md`.
+
 ## Required updates to the thesis text
 
 - **Authorization port signature** (Section 3.5 and the sequence diagram
@@ -103,9 +113,5 @@ details live in the referenced spec files.
 
 ## Open points
 
-- **`groupId` and package names** (decision 4) — choose the final reverse
-  DNS identifier and update package declarations and `spec/03-architecture.md`.
-- **Mock configuration API** — the scenario switches of `MockNfcAdapter`
-  and `MockAuthorizationAdapter` are still `TODO` in `06-api.md`.
 - **Number of PIN attempts** — not part of the model; it is the
   application's business.

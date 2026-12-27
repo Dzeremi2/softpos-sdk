@@ -64,8 +64,12 @@ blocked card must not be used again and the customer should call the bank.
 - `AuthorizationPort.authorize(request)` returns an
   `Outcome<AuthorizationDecision>`:
   - `Outcome.Success(Approved)` → state `Approved`;
-  - `Outcome.Success(Declined(error))` → state `Declined` carrying that
-    error from this model (FR3);
+  - `Outcome.Success(Declined(PinFailed))` from `submitPin` → the
+    transaction stays in `AwaitingPin`, no state-change notification is
+    emitted and `submitPin` returns `Outcome.Failure(PinFailed)`; the
+    application decides how many PIN attempts to allow;
+  - `Outcome.Success(Declined(error))` (any other error) → state
+    `Declined` carrying that error from this model (FR3);
   - `Outcome.Failure(error)` (technical failure) → state `TechnicalError`.
 - `NfcPort.readCard()` can fail technically → `TechnicalError`
   (`Timeout`, or `CommunicationError`).
