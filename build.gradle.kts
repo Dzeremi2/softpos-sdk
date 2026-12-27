@@ -84,7 +84,7 @@ subprojects {
                             developer {
                                 id.set("Dzeremi2")
                                 name.set("Tomáš Fikar")
-                                email.set("xfikar1@fi.muni.cz")
+                                email.set("tomas.fikar1@gmail.com")
                                 url.set("https://github.com/Dzeremi2")
                             }
                         }
