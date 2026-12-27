@@ -29,6 +29,10 @@ ActiveTransaction --> TechnicalError : technicalFailure
 Approved, Declined, Cancelled, TechnicalError --> [*]
 ```
 
+The diagram shows the inner entry state for sale and pre-authorization
+(`AwaitingCard`). Capture, refund and reversal enter `ActiveTransaction`
+directly in `OnlineAuth` — see `07-transaction-types.md`.
+
 ## States (9)
 
 | state | meaning |
@@ -51,7 +55,7 @@ Approved, Declined, Cancelled, TechnicalError --> [*]
 | `cardRead` | `AwaitingCard` → `CardDetected` | result of `NfcPort.readCard()` |
 | `[pinRequired]` | `PinDecision` → `AwaitingPin` | guard after card read |
 | `[else]` | `PinDecision` → `OnlineAuth` | guard, PIN not required |
-| `pinFailed` | `AwaitingPin` → `AwaitingPin` | the application (`submitPin` with a wrong PIN) |
+| `pinFailed` | `AwaitingPin` → `AwaitingPin` | `submitPin`; the authorization result is `PinFailed` |
 | `pinSubmitted` | `AwaitingPin` → `OnlineAuth` | the application (`submitPin`) |
 | `approved` | `OnlineAuth` → `Approved` | `AuthorizationPort.authorize()` |
 | `declined` | `OnlineAuth` → `Declined` | `AuthorizationPort.authorize()` |
@@ -65,11 +69,21 @@ state** — they apply from every inner state, not just one.
 
 - Terminal states (`Approved`, `Declined`, `Cancelled`, `TechnicalError`)
   have no outgoing edge. Another attempt is a **new transaction**.
+- A terminal state ends the transaction; its value stays as the current
+  state (FR6) until the next transaction starts. `start*` starts a **new
+  run** of the machine and is allowed from `Idle` and from any terminal
+  state; it replaces the state with the initial state of the new
+  transaction (see `07-transaction-types.md`). It is not a transition of
+  the finished transaction.
+- `start*` while a transaction is in progress (`ActiveTransaction`) is a
+  programmer error (`IllegalStateException`).
 - `pinFailed` does not end the transaction; the number of attempts is the
-  application's business (the core only reports `PinFailed`).
+  application's business (the core only reports `PinFailed`). The state
+  value does not change, so no state-change notification is emitted
+  (see `06-api.md`); the error is returned from `submitPin`.
 - A transition is possible only when an edge exists for the current state
-  and event; otherwise the event does not change the transaction (and is
-  a caller error).
+  and event; otherwise the event does not change the transaction and is a
+  programmer error (`IllegalStateException`, see `05-error-model.md`).
 - States are immutable values (NFR4); the core holds a reference to the
   current state and replaces it on a transition (in code a `sealed class`
   / `sealed interface` + `when` without `else`).

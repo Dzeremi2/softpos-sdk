@@ -27,7 +27,7 @@ The five transaction types of FR7 are in `07-transaction-types.md`.
 |---|---|---|
 | NFR1 | Testability without hardware | all tests run without an NFC device and without a vendor SDK |
 | NFR2 | Platform independence of the core | `core` has no dependency on Android or vendor libraries; the only allowed dependency is the Kotlin standard library |
-| NFR3 | Exceptions as values | errors are returned in the return type, not thrown |
+| NFR3 | Exceptions as values | transaction errors are returned in the return type (`Outcome`), not thrown; programmer contract violations fail fast (see `05-error-model.md`) |
 | NFR4 | Immutable states | state objects are immutable; a transition creates a new instance |
 | NFR5 | Licence suitable for open source | Apache 2.0 |
 | NFR6 | Contribution material | `CONTRIBUTING.md` and `CODE_OF_CONDUCT.md` in the repository |
@@ -51,7 +51,7 @@ the repository.
 | FR7 | all five types exist; each has its own entry point and its own set of states; the follow-up types require a transaction identifier |
 | FR9, NFR9 | API documentation is generated from comments and the library introduction states its responsibility limits |
 | FR10, NFR11 | an authorization interface with a mock exists, and a test runs the same application logic against the mock and against a second NFC interface implementation |
-| NFR3 | in all public entry points of the core the error is in the return type |
+| NFR3 | in all public entry points of the core every transaction error is in the return type (`Outcome`); contract violations are not transaction errors |
 | NFR4 | tests cover every defined transition including unreachable ones |
 | NFR5–NFR8 | the repository contains a licence, contribution rules, a code of conduct, a CI definition and public source code |
 | NFR10 | the default configuration runs an ordinary transaction without parameters |

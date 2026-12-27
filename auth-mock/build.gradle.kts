@@ -5,11 +5,11 @@ plugins {
 }
 
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain(17)
 }
 
 dependencies {
-    implementation(project(":core"))
+    api(project(":core"))
 }
 
 dependencies {
