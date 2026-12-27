@@ -6,29 +6,46 @@ Source: Chapter 3.5 and Figure 3.3 (`diagrams/sequence.puml`).
 
 | type | method | follows |
 |---|---|---|
-| sale | `startSale(amount)` | — |
-| pre-authorization | `startPreAuth(amount)` | — |
-| capture | `capture(id, amount)` | a pre-authorization |
-| refund | `refund(id, amount)` | a sale |
-| reversal | `reverse(id)` | any |
+| sale | `startSale(amount): Outcome<TransactionId>` | — |
+| pre-authorization | `startPreAuth(amount): Outcome<TransactionId>` | — |
+| capture | `capture(id, amount): Outcome<TransactionId>` | a pre-authorization |
+| refund | `refund(id, amount): Outcome<TransactionId>` | a sale |
+| reversal | `reverse(id): Outcome<TransactionId>` | any |
 
 - The transaction type is given by the method called, not by a parameter.
-- The three follow-up types accept the identifier of the previous transaction.
+- Every entry point starts a new transaction and returns its new
+  identifier on success.
+- The three follow-up types accept the identifier of the previous
+  transaction as `reference`.
+- Amounts are `Amount(minorUnits: Long)` in the smallest currency units
+  (e.g. `Amount(25_000)` is 250.00 CZK).
 
 ## Runtime inputs
 
 | method | when |
 |---|---|
-| `submitPin(pin)` | only in state `AwaitingPin`, when a PIN is required |
+| `submitPin(pin): Outcome<Unit>` | only in state `AwaitingPin`, when a PIN is required |
+
+A wrong PIN returns `Outcome.Failure(PinFailed)`, keeps the state value
+`AwaitingPin` and does not emit a state-change notification. Calling
+`submitPin` outside `AwaitingPin` is a programmer error
+(`IllegalStateException`, see `05-error-model.md`).
 
 ## Observing state
 
 - `onStateChanged(state)` — a single listener (FR1); the application
   receives state changes **as data**, not as a set of separate callbacks.
-- Notifications are **asynchronous**: the application does not wait for
-  them, it only receives the state-change information.
-- The current state is readable at any time and without subscribing (FR6):
-  a `state` property or `currentState()`.
+- The current state is readable at any time and without subscribing (FR6)
+  through the `state` property.
+- Threading model: the core is single-threaded and deterministic. Entry
+  points and ports run synchronously on the caller's thread. The listener
+  is invoked synchronously after the state is replaced and before the
+  entry point returns; it has no return value, so the core never waits
+  for a reply (the "asynchronous notification" of the thesis means a
+  message without a response, not another thread or executor).
+- The listener is called only when the **state value changes**; for
+  example, a wrong PIN (`pinFailed`) keeps `AwaitingPin` and emits no
+  notification.
 
 ## Listener
 
@@ -36,23 +53,44 @@ Source: Chapter 3.5 and Figure 3.3 (`diagrams/sequence.puml`).
 fun interface StateListener {
     fun onStateChanged(state: TransactionState)
 }
+
+var listener: StateListener?
 ```
 
-One listener per core. The event carries a state, not text or logic.
+One listener property per core. The event carries a state, not text or logic.
 
 ## Return values
 
-`TODO` — unify: either `Result<T, TransactionError>` or a custom `sealed`
-result. NFR3 applies (the error is in the return type). Decide before the
-first implementation, because the entry-point signatures depend on it.
+```kotlin
+sealed interface Outcome<out T> {
+    data class Success<T>(val value: T) : Outcome<T>
+    data class Failure(val error: TransactionError) : Outcome<Nothing>
+}
+```
+
+- `Outcome` replaces `kotlin.Result`: errors are domain data
+  (`TransactionError`), not `Throwable`. `Failure : Outcome<Nothing>` can
+  be returned from any entry point or port.
+- `Success(value)` — the command was executed and the state machine
+  advanced as far as it could. For `start*` the value is the new
+  `TransactionId`; for `submitPin` it is `Unit`.
+- `Failure(error)` — a transaction error occurred during this call; the
+  same error is carried by the resulting state (e.g. `Timeout` →
+  `TechnicalError`, `CardRejected` → `Declined`).
+- Wrong-state calls are programmer errors and fail fast with
+  `IllegalStateException`; invalid arguments fail with
+  `IllegalArgumentException`. They are not `TransactionError` values.
 
 ## Usage example
 
 ```kotlin
 val core = SoftPosCore(nfc = MockNfcAdapter(), authorization = MockAuthorizationAdapter())
-core.listener = { state -> println(state) }
+core.listener = StateListener { state -> println(state) }
 
-core.startSale(amount = 250_00)               // CZK in minor units? see 09-open-questions
+when (val result = core.startSale(amount = Amount(25_000))) {
+    is Outcome.Success -> println("started ${result.value}")
+    is Outcome.Failure -> println(result.error)
+}
 core.submitPin("1234")                        // only when AwaitingPin arrives
 ```
 

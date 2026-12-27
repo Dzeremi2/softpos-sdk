@@ -45,7 +45,8 @@ The full list of limits is in [`spec/01-scope.md`](spec/01-scope.md).
 ./gradlew dokkaGenerate  # API documentation (HTML)
 ```
 
-Requires JDK 21 (the toolchain is resolved automatically).
+The project targets JVM 17; the JDK 17 toolchain is resolved automatically
+(foojay). CI runs Gradle on JDK 21.
 
 ## Documentation
 

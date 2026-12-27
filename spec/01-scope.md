@@ -14,6 +14,10 @@ support. The following areas are explicitly out of scope.
 ## What this means for the code
 
 - The core **must not** compute cryptograms or handle keys.
+- The core **must not** retain card data or a transaction registry after a
+  transaction ends. It is stateless between transactions: follow-up
+  transactions receive the original transaction identifier only as a
+  reference for the authorization adapter (see `03-architecture.md`).
 - Vendor-specific response codes do not appear in the core; the core has
   its own error model (see `05-error-model.md`) and translating vendor
   codes is the job of the port implementation (FR3).

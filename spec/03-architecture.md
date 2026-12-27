@@ -36,25 +36,53 @@ neither `sample` nor `nfc-mock` nor `auth-mock`.
 
 ```kotlin
 interface NfcPort {
-    fun readCard(): CardReadResult          // card data, or an error (NFR3)
+    fun readCard(): Outcome<CardData>
 }
 
 interface AuthorizationPort {
-    fun authorize(amount: Amount, cardData: CardData, pin: String?):
-        AuthorizationResult
+    fun authorize(request: AuthorizationRequest): Outcome<AuthorizationDecision>
+}
+
+data class AuthorizationRequest(
+    val amount: Amount?,            // null for reversal: the acquirer resolves the held amount
+    val cardData: CardData?,        // null for follow-up types
+    val pin: String?,               // null when no PIN was required
+    val reference: TransactionId?,  // original transaction for follow-up types
+)
+
+sealed interface AuthorizationDecision {
+    data object Approved : AuthorizationDecision
+    data class Declined(val error: TransactionError) : AuthorizationDecision
 }
 ```
 
+- `CardData` is an immutable value object carrying the card token and the
+  `pinRequired: Boolean` fact. The adapter supplies the fact; the core owns
+  the guard and the transition (FR9: no EMV/CVM logic in the core).
 - `readCard()` is called by the core in state `AwaitingCard`; the result
-  is card data (`cardData`) or an error.
-- `authorize(amount, cardData, pin)` is called around the transition to
-  `OnlineAuth`. When no PIN was required, `pin` is `null`. The result is
-  a decision (`authorizationResult`) or an error.
+  is card data or a transaction error (`Timeout`, `CommunicationError`).
+- `authorize(request)` is called when the transaction enters `OnlineAuth`.
+  `pin` is `null` when no PIN was required. For sale and pre-authorization
+  `reference` is `null`; for follow-up types `cardData`, `pin` and
+  `reference` are set as described in `07-transaction-types.md`.
+- `Approved` moves the transaction to `Approved`. `Declined` carries a
+  `TransactionError` from the model and moves to `Declined`. A technical
+  error is returned as `Outcome.Failure` and moves to `TechnicalError`.
 - An error from a port is translated into the core's error model (FR3),
   not into a foreign exception.
 
-The signatures above are the binding minimum; the exact result types
-`CardReadResult` / `AuthorizationResult` are described in `06-api.md`.
+The exact result types `Outcome<CardData>` and
+`Outcome<AuthorizationDecision>` are described in `06-api.md`.
+
+## Core state
+
+The core is **stateless between transactions**. It keeps only the current
+`TransactionState`; it does not store card data or a registry of finished
+transactions. Follow-up transactions carry the identifier of the previous
+transaction only as a reference to the authorization adapter. Whether the
+referenced transaction exists is verified by the acquirer/issuer through
+`AuthorizationPort`, not by the core; an unknown reference is declined
+through the normal decision path (`Declined` with `CardRejected`).
 
 ## Dependency injection
 
@@ -68,8 +96,8 @@ val core = SoftPosCore(nfc = MockNfcAdapter(), authorization = MockAuthorization
 
 ## Packages
 
-`TODO` — proposal: `cz.dzeremi.softpos.core`, `.core.state`, `.core.error`,
-`.core.port`, `cz.dzeremi.softpos.nfc.mock`, `.sample`. Depends on the
+`TODO` — proposal: `io.softpos.sdk.core`, `.core.state`, `.core.error`,
+`.core.port`, `io.softpos.sdk.nfc.mock`, `.sample`. Depends on the
 chosen groupId (see `09-open-questions.md`).
 
 ## What the core does not solve

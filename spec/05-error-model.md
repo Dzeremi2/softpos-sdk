@@ -49,15 +49,27 @@ blocked card must not be used again and the customer should call the bank.
 
 ## Errors as values (NFR3)
 
-- An error is **never** returned as an exception, but in the return type
-  (e.g. `Result<T, TransactionError>` or a custom sealed result).
+- A transaction error is **never** returned as an exception, but in the
+  return type `Outcome<T>` (see `06-api.md`).
 - This holds for all public entry points of the core and for the ports.
+- Validation of API contract violations (e.g. `submitPin` outside
+  `AwaitingPin`, invalid arguments) is **not** a transaction error and has
+  no entry in the error table. It is a programmer error and fails fast:
+  wrong state → `IllegalStateException`, invalid argument →
+  `IllegalArgumentException`. These exceptions are not part of
+  `TransactionError` and do not change the state.
 
 ## Mapping
 
-- `AuthorizationPort.authorize()` returns either a decision (approved /
-  declined) or an error; the core derives the state (`Approved` /
-  `Declined`) from the result and attaches an error from this model (FR3).
+- `AuthorizationPort.authorize(request)` returns an
+  `Outcome<AuthorizationDecision>`:
+  - `Outcome.Success(Approved)` → state `Approved`;
+  - `Outcome.Success(Declined(error))` → state `Declined` carrying that
+    error from this model (FR3);
+  - `Outcome.Failure(error)` (technical failure) → state `TechnicalError`.
 - `NfcPort.readCard()` can fail technically → `TechnicalError`
   (`Timeout`, or `CommunicationError`).
+- An unknown or invalid reference identifier for a follow-up transaction
+  is not a library error: the acquirer/issuer declines it through the
+  normal decision path, and the core reports `Declined` with `CardRejected`.
 - Vendor response codes are mapped **in the adapter**, not in the core.
