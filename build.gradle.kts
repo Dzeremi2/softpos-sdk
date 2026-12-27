@@ -35,7 +35,9 @@ val signingKey = providers.environmentVariable("SIGNING_KEY")
 val signingPassword = providers.environmentVariable("SIGNING_PASSWORD")
     .orElse(providers.gradleProperty("signingPassword"))
     .orNull
-    ?.takeIf { it.isNotBlank() }
+    // Must stay non-null: with a null password Gradle 8.11 configures no
+    // signatory at all when the key is unprotected (an empty string works).
+    .orEmpty()
 
 subprojects {
     group = libraryGroup
