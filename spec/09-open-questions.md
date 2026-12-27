@@ -33,7 +33,7 @@ details live in the referenced spec files.
    as `reference`. The core is stateless between transactions — it does
    not keep a registry of finished transactions or retained card data.
 
-4. **groupId and package names** — `io.softpos.sdk.*` (see
+4. **groupId and package names** — `io.github.dzeremi2.softpos.*` (see
    `03-architecture.md`); the personal nickname `cz.dzeremi` is no longer
    used.
 

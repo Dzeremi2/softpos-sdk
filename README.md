@@ -72,6 +72,21 @@ The project targets JVM 17; the JDK 17 toolchain is resolved automatically
 The implementation specification lives in [`spec/`](spec/) — it is
 derived from the bachelor's thesis and is the source of truth for the code.
 
+## Publishing
+
+The library modules (`core`, `nfc-mock`, `auth-mock`) are configured for
+Maven Central under group `io.github.dzeremi2.softpos` with `maven-publish`,
+GPG signing and POM metadata. The manual **Publish** GitHub Actions workflow
+uses these repository secrets:
+
+- `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD` — Central Portal
+  user token credentials;
+- `SIGNING_KEY` — ASCII-armored GPG private key;
+- `SIGNING_PASSWORD` — passphrase of the GPG key.
+
+The Central Portal namespace defaults to `io.github.dzeremi2` and can be
+overridden with the repository variable `MAVEN_CENTRAL_NAMESPACE`.
+
 ## Licence
 
 Apache License 2.0 — see [`LICENSE`](LICENSE).
