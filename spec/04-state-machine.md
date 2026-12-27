@@ -69,6 +69,14 @@ state** — they apply from every inner state, not just one.
 
 - Terminal states (`Approved`, `Declined`, `Cancelled`, `TechnicalError`)
   have no outgoing edge. Another attempt is a **new transaction**.
+- A terminal state ends the transaction; its value stays as the current
+  state (FR6) until the next transaction starts. `start*` starts a **new
+  run** of the machine and is allowed from `Idle` and from any terminal
+  state; it replaces the state with the initial state of the new
+  transaction (see `07-transaction-types.md`). It is not a transition of
+  the finished transaction.
+- `start*` while a transaction is in progress (`ActiveTransaction`) is a
+  programmer error (`IllegalStateException`).
 - `pinFailed` does not end the transaction; the number of attempts is the
   application's business (the core only reports `PinFailed`). The state
   value does not change, so no state-change notification is emitted

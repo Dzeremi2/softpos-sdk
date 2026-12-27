@@ -25,11 +25,16 @@ Source: Chapter 3.5 and Figure 3.3 (`diagrams/sequence.puml`).
 | method | when |
 |---|---|
 | `submitPin(pin): Outcome<Unit>` | only in state `AwaitingPin`, when a PIN is required |
+| `cancel(): Outcome<Unit>` | only inside an active transaction (`ActiveTransaction`); moves to `Cancelled` |
 
 A wrong PIN returns `Outcome.Failure(PinFailed)`, keeps the state value
 `AwaitingPin` and does not emit a state-change notification. Calling
 `submitPin` outside `AwaitingPin` is a programmer error
 (`IllegalStateException`, see `05-error-model.md`).
+
+`cancel()` is accepted in every inner state of `ActiveTransaction`; outside
+it (in `Idle` or in a terminal state) it is a programmer error
+(`IllegalStateException`). It ends the transaction in `Cancelled`.
 
 ## Observing state
 
